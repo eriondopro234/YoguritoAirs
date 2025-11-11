@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yogur Espacial</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(to bottom, #0a0e27 0%, #1a1a3e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 400px;
+            height: 600px;
+            background: linear-gradient(to bottom, #0f1729 0%, #1e2a4a 100%);
+            border: 3px solid #4a5f8f;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(74, 95, 143, 0.5);
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .menu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(10, 14, 39, 0.95);
+            z-index: 10;
+        }
+
+        .menu h1 {
+            color: #fff;
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        .menu h2 {
+            color: #ff6b6b;
+            font-size: 36px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(255, 107, 107, 0.5);
+        }
+
+        .menu button {
+            background: linear-gradient(to bottom, #4a90e2 0%, #357abd 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 24px;
+            margin: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .menu button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(74, 144, 226, 0.5);
+        }
+
+        .menu button:active {
+            transform: translateY(0);
+        }
+
+        .score {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+            z-index: 5;
+        }
+
+        .coins {
+            position: absolute;
+            top: 60px;
+            right: 20px;
+            color: #ffd700;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+            z-index: 5;
+        }
+
+        .yoguritos {
+            position: absolute;
+            top: 100px;
+            right: 20px;
+            color: #ff6b9d;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+            z-index: 5;
+        }
+
+        .high-score {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            color: #ffd700;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+            z-index: 5;
+        }
+
+        .shop-button {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: linear-gradient(to bottom, #ffd700 0%, #ffaa00 100%);
+            color: #333;
+            border: none;
+            padding: 10px 20px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+            z-index: 15;
+        }
+
+        .shop-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 215, 0, 0.5);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .subtitle {
+            color: #aaa;
+            font-size: 18px;
+            margin-bottom: 30px;
+        }
+
+        .death-message {
+            color: #ffaa00;
+            font-size: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+            max-width: 300px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="scoreDisplay" class="score hidden">Puntos: <span id="scoreValue">0</span></div>
+        <div id="highScoreDisplay" class="high-score hidden">🏆 Récord: <span id="highScoreValue">0</span></div>
+        <div id="coinsDisplay" class="coins hidden">🪙 <span id="coinsValue">0</span></div>
+        <div id="yoguritosDisplay" class="yoguritos hidden">🥛 <span id="yoguritosValue">0</span></div>
+
+        <div id="mainMenu" class="menu">
+            <h1>🥛 YOGUR ESPACIAL</h1>
+            <p class="subtitle">¡Esquiva las almendras y nueces!</p>
+            <p class="subtitle" style="color: #ffd700;">🏆 Récord: <span id="menuHighScore">0</span></p>
+            <p class="subtitle" style="color: #ffd700;">🪙 Monedas: <span id="menuCoins">0</span> | 🥛 Yoguritos: <span id="menuYoguritos">0</span></p>
+            <button onclick="startGame()">JUGAR</button>
+            <button onclick="openShop()">TIENDA</button>
+            <button onclick="exitGame()">SALIR</button>
+        </div>
+
+        <div id="gameOverMenu" class="menu hidden">
+            <h2>💥 ¡GAME OVER!</h2>
+            <p class="death-message">Tu nave de yogur ha sido destruida...</p>
+            <p class="score">Puntuación: <span id="finalScore">0</span></p>
+            <p class="score" style="color: #ffd700; font-size: 18px;">🏆 Récord: <span id="finalHighScore">0</span></p>
+            <button onclick="restartGame()">JUGAR DE NUEVO</button>
+            <button onclick="backToMenu()">MENÚ PRINCIPAL</button>
+        </div>
+
+        <div id="reviveMenu" class="menu hidden">
+            <h2>💥 ¡GAME OVER!</h2>
+            <p class="death-message">¿Quieres usar un Yogurito para revivir?</p>
+            <p class="subtitle">🥛 Yoguritos disponibles: <span id="reviveYoguritos">0</span></p>
+            <button onclick="useYogurito()">USAR YOGURITO</button>
+            <button onclick="declineRevive()">NO, GRACIAS</button>
+        </div>
+
+        <div id="shopMenu" class="menu hidden">
+            <h1>🏪 TIENDA</h1>
+            <p class="subtitle">🪙 Monedas: <span id="shopCoins">0</span></p>
+            <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px; margin: 20px;">
+                <h3 style="color: #ff6b9d; margin-bottom: 10px;">🥛 Yogurito</h3>
+                <p style="color: #ccc; font-size: 16px; margin-bottom: 15px;">Revive después de morir</p>
+                <p style="color: #ffd700; font-size: 20px; margin-bottom: 15px;">Precio: 50 🪙</p>
+                <button onclick="buyYogurito()">COMPRAR</button>
+            </div>
+            <button onclick="closeShop()">VOLVER</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 400;
+        canvas.height = 600;
+
+        let gameState = 'menu';
+        let score = 0;
+        let gameSpeed = 2;
+        let coins = 0;
+        let yoguritos = 0;
+        let highScore = 0;
+
+        const ship = {
+            x: canvas.width / 2 - 20,
+            y: canvas.height - 100,
+            width: 40,
+            height: 60,
+            speed: 7,
+            flameOffset: 0,
+            sparkleAngle: 0
+        };
+
+        let asteroids = [];
+        let collectibles = [];
+        let keys = {};
+        let animationId;
+
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        // Controles táctiles para móvil
+        let touchStartX = 0;
+        let isTouching = false;
+
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            isTouching = true;
+            touchStartX = e.touches[0].clientX;
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (!isTouching || gameState !== 'playing') return;
+            
+            const touchX = e.touches[0].clientX;
+            const rect = canvas.getBoundingClientRect();
+            const canvasX = ((touchX - rect.left) / rect.width) * canvas.width;
+            
+            ship.x = canvasX - ship.width / 2;
+            
+            // Mantener la nave dentro de los límites
+            if (ship.x < 0) ship.x = 0;
+            if (ship.x > canvas.width - ship.width) ship.x = canvas.width - ship.width;
+        });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            isTouching = false;
+        });
+
+        function drawShip() {
+            ctx.save();
+            ctx.translate(ship.x + ship.width / 2, ship.y + ship.height / 2);
+            
+            // Animación de llama del cohete (más elaborada)
+            ship.flameOffset = (ship.flameOffset + 0.2) % (Math.PI * 2);
+            const flameHeight = 15 + Math.sin(ship.flameOffset) * 5;
+            const flameWidth = 8 + Math.sin(ship.flameOffset * 2) * 2;
+            
+            // Llama externa (naranja)
+            ctx.fillStyle = '#ff6600';
+            ctx.beginPath();
+            ctx.moveTo(-flameWidth, 30);
+            ctx.lineTo(0, 30 + flameHeight);
+            ctx.lineTo(flameWidth, 30);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Llama interna (amarilla)
+            ctx.fillStyle = '#ffaa00';
+            ctx.beginPath();
+            ctx.moveTo(-flameWidth * 0.6, 30);
+            ctx.lineTo(0, 30 + flameHeight * 0.8);
+            ctx.lineTo(flameWidth * 0.6, 30);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Llama central (amarillo brillante)
+            ctx.fillStyle = '#ffff00';
+            ctx.beginPath();
+            ctx.moveTo(-flameWidth * 0.3, 30);
+            ctx.lineTo(0, 30 + flameHeight * 0.6);
+            ctx.lineTo(flameWidth * 0.3, 30);
+            ctx.closePath();
+            ctx.fill();
+            
+            // Partículas de fuego
+            for (let i = 0; i < 3; i++) {
+                const particleY = 35 + Math.random() * flameHeight;
+                const particleX = (Math.random() - 0.5) * flameWidth;
+                ctx.fillStyle = `rgba(255, ${200 + Math.random() * 55}, 0, ${0.3 + Math.random() * 0.4})`;
+                ctx.beginPath();
+                ctx.arc(particleX, particleY, 1 + Math.random() * 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            // Cuerpo del yogur
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.ellipse(0, 5, 18, 25, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Tapa del yogur
+            ctx.fillStyle = '#ff6b9d';
+            ctx.beginPath();
+            ctx.ellipse(0, -15, 20, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Borde de la tapa
+            ctx.strokeStyle = '#ff4081';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.ellipse(0, -15, 20, 8, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // Etiqueta
+            ctx.fillStyle = '#ffd6e8';
+            ctx.fillRect(-12, -5, 24, 15);
+            ctx.fillStyle = '#ff4081';
+            ctx.font = 'bold 8px Arial';
+            ctx.fillText('YOGUR', -11, 5);
+            
+            // Destellos animados en la nave
+            ship.sparkleAngle = (ship.sparkleAngle + 0.15) % (Math.PI * 2);
+            
+            for (let i = 0; i < 3; i++) {
+                const angle = ship.sparkleAngle + (i * Math.PI * 2 / 3);
+                const sparkleX = Math.cos(angle) * 25;
+                const sparkleY = Math.sin(angle) * 15 - 10;
+                const sparkleSize = 2 + Math.sin(ship.sparkleAngle * 2 + i) * 1.5;
+                
+                ctx.fillStyle = `rgba(255, 255, 255, ${0.6 + Math.sin(angle) * 0.4})`;
+                ctx.beginPath();
+                ctx.arc(sparkleX, sparkleY, sparkleSize, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Rayos del destello
+                ctx.strokeStyle = `rgba(255, 255, 255, ${0.4 + Math.sin(angle) * 0.3})`;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(sparkleX - sparkleSize * 2, sparkleY);
+                ctx.lineTo(sparkleX + sparkleSize * 2, sparkleY);
+                ctx.moveTo(sparkleX, sparkleY - sparkleSize * 2);
+                ctx.lineTo(sparkleX, sparkleY + sparkleSize * 2);
+                ctx.stroke();
+            }
+            
+            ctx.restore();
+        }
+
+        function createAsteroid() {
+            const type = Math.random() > 0.5 ? 'almond' : 'walnut';
+            asteroids.push({
+                x: Math.random() * (canvas.width - 40),
+                y: -40,
+                width: 35,
+                height: 35,
+                speed: gameSpeed + Math.random() * 2,
+                type: type,
+                rotation: Math.random() * Math.PI * 2,
+                rotationSpeed: (Math.random() - 0.5) * 0.1
+            });
+        }
+
+        function createCoin() {
+            collectibles.push({
+                x: Math.random() * (canvas.width - 30),
+                y: -30,
+                width: 30,
+                height: 30,
+                speed: gameSpeed + 1,
+                type: 'coin',
+                rotation: 0
+            });
+        }
+
+        function drawCoin(coin) {
+            ctx.save();
+            ctx.translate(coin.x + coin.width / 2, coin.y + coin.height / 2);
+            coin.rotation += 0.1;
+            ctx.rotate(coin.rotation);
+            
+            // Moneda dorada
+            ctx.fillStyle = '#ffd700';
+            ctx.beginPath();
+            ctx.arc(0, 0, 12, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.strokeStyle = '#ffaa00';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, 12, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // Símbolo de moneda
+            ctx.fillStyle = '#ffaa00';
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('
+
+        function drawAsteroid(asteroid) {
+            ctx.save();
+            ctx.translate(asteroid.x + asteroid.width / 2, asteroid.y + asteroid.height / 2);
+            
+            // Rotación suave continua
+            asteroid.rotation += asteroid.rotationSpeed * 0.5;
+            ctx.rotate(asteroid.rotation);
+            
+            if (asteroid.type === 'almond') {
+                // ALMENDRA REALISTA
+                
+                // Sombra principal
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                ctx.beginPath();
+                ctx.ellipse(1.5, 2, 16, 9, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Cuerpo base con gradiente
+                const gradientAlmond = ctx.createRadialGradient(-3, -2, 2, 0, 0, 16);
+                gradientAlmond.addColorStop(0, '#d4a574');
+                gradientAlmond.addColorStop(0.5, '#b8956c');
+                gradientAlmond.addColorStop(1, '#8b6f47');
+                ctx.fillStyle = gradientAlmond;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 16, 9, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Borde oscuro exterior
+                ctx.strokeStyle = '#6b5545';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 16, 9, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                // Borde interno más claro
+                ctx.strokeStyle = '#a0826d';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 14, 7.5, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                // Venas y texturas realistas
+                ctx.strokeStyle = 'rgba(107, 85, 69, 0.6)';
+                ctx.lineWidth = 1.2;
+                
+                // Vena central
+                ctx.beginPath();
+                ctx.moveTo(-13, 0);
+                ctx.quadraticCurveTo(-8, -1, -3, 0);
+                ctx.quadraticCurveTo(2, 1, 7, 0);
+                ctx.quadraticCurveTo(10, -0.5, 13, 0);
+                ctx.stroke();
+                
+                // Venas superiores
+                ctx.beginPath();
+                ctx.moveTo(-11, -4);
+                ctx.quadraticCurveTo(-6, -4.5, 0, -5);
+                ctx.quadraticCurveTo(6, -5, 11, -4);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(-9, -6.5);
+                ctx.quadraticCurveTo(-4, -7, 0, -7.5);
+                ctx.quadraticCurveTo(4, -7, 9, -6.5);
+                ctx.stroke();
+                
+                // Venas inferiores
+                ctx.beginPath();
+                ctx.moveTo(-11, 4);
+                ctx.quadraticCurveTo(-6, 4.5, 0, 5);
+                ctx.quadraticCurveTo(6, 5, 11, 4);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(-9, 6.5);
+                ctx.quadraticCurveTo(-4, 7, 0, 7.5);
+                ctx.quadraticCurveTo(4, 7, 9, 6.5);
+                ctx.stroke();
+                
+                // Manchas y puntos de textura
+                ctx.fillStyle = 'rgba(107, 85, 69, 0.3)';
+                for (let i = 0; i < 12; i++) {
+                    const angle = (i / 12) * Math.PI * 2;
+                    const distance = 6 + Math.random() * 6;
+                    const px = Math.cos(angle) * distance;
+                    const py = Math.sin(angle) * distance * 0.5;
+                    const size = 0.5 + Math.random() * 1.5;
+                    ctx.beginPath();
+                    ctx.arc(px, py, size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                
+                // Brillo sutil
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+                ctx.beginPath();
+                ctx.ellipse(-4, -3, 6, 3, -0.3, 0, Math.PI * 2);
+                ctx.fill();
+                
+            } else {
+                // NUEZ REALISTA
+                
+                // Sombra general
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+                ctx.beginPath();
+                ctx.arc(-4, 2, 13, 0, Math.PI * 2);
+                ctx.arc(6, 2, 13, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Hemisferio izquierdo con gradiente
+                const gradientLeft = ctx.createRadialGradient(-8, -3, 2, -5, 0, 13);
+                gradientLeft.addColorStop(0, '#b8956c');
+                gradientLeft.addColorStop(0.5, '#9a7c67');
+                gradientLeft.addColorStop(1, '#6b5545');
+                ctx.fillStyle = gradientLeft;
+                ctx.beginPath();
+                ctx.arc(-5, 0, 13, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Hemisferio derecho con gradiente
+                const gradientRight = ctx.createRadialGradient(8, -3, 2, 5, 0, 13);
+                gradientRight.addColorStop(0, '#a58360');
+                gradientRight.addColorStop(0.5, '#8a6e58');
+                gradientRight.addColorStop(1, '#5a4535');
+                ctx.fillStyle = gradientRight;
+                ctx.beginPath();
+                ctx.arc(5, 0, 13, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Bordes oscuros de los hemisferios
+                ctx.strokeStyle = '#4a3525';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(-5, 0, 13, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(5, 0, 13, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                // Surco central profundo
+                ctx.fillStyle = '#3a2515';
+                ctx.fillRect(-1.5, -13, 3, 26);
+                
+                ctx.strokeStyle = '#2a1505';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(0, -13);
+                ctx.lineTo(0, 13);
+                ctx.stroke();
+                
+                // Grietas realistas lado izquierdo
+                ctx.strokeStyle = 'rgba(74, 53, 37, 0.7)';
+                ctx.lineWidth = 1.5;
+                
+                ctx.beginPath();
+                ctx.moveTo(-10, -9);
+                ctx.quadraticCurveTo(-7, -7, -5, -10);
+                ctx.quadraticCurveTo(-3, -12, -1, -11);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(-12, -3);
+                ctx.quadraticCurveTo(-9, -1, -6, -2);
+                ctx.quadraticCurveTo(-4, -3, -2, -2);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(-13, 3);
+                ctx.quadraticCurveTo(-10, 4, -7, 3);
+                ctx.quadraticCurveTo(-4, 2, -2, 3);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(-11, 8);
+                ctx.quadraticCurveTo(-8, 9, -5, 10);
+                ctx.quadraticCurveTo(-3, 11, -1, 10);
+                ctx.stroke();
+                
+                // Grietas realistas lado derecho
+                ctx.beginPath();
+                ctx.moveTo(1, -11);
+                ctx.quadraticCurveTo(3, -12, 5, -10);
+                ctx.quadraticCurveTo(7, -8, 10, -9);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(2, -2);
+                ctx.quadraticCurveTo(4, -3, 6, -2);
+                ctx.quadraticCurveTo(9, -1, 12, -3);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(2, 3);
+                ctx.quadraticCurveTo(4, 2, 7, 3);
+                ctx.quadraticCurveTo(10, 4, 13, 3);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(1, 10);
+                ctx.quadraticCurveTo(3, 11, 5, 10);
+                ctx.quadraticCurveTo(8, 9, 11, 9);
+                ctx.stroke();
+                
+                // Líneas de textura adicionales
+                ctx.strokeStyle = 'rgba(90, 69, 53, 0.5)';
+                ctx.lineWidth = 1;
+                
+                for (let i = 0; i < 6; i++) {
+                    const y = -10 + i * 4;
+                    // Lado izquierdo
+                    ctx.beginPath();
+                    ctx.moveTo(-14, y);
+                    ctx.quadraticCurveTo(-10, y + 1, -6, y);
+                    ctx.stroke();
+                    
+                    // Lado derecho
+                    ctx.beginPath();
+                    ctx.moveTo(6, y);
+                    ctx.quadraticCurveTo(10, y + 1, 14, y);
+                    ctx.stroke();
+                }
+                
+                // Puntos de textura
+                ctx.fillStyle = 'rgba(74, 53, 37, 0.4)';
+                for (let i = 0; i < 20; i++) {
+                    const side = i < 10 ? -5 : 5;
+                    const angle = Math.random() * Math.PI * 2;
+                    const distance = 3 + Math.random() * 8;
+                    const px = side + Math.cos(angle) * distance;
+                    const py = Math.sin(angle) * distance;
+                    const size = 0.5 + Math.random() * 1;
+                    ctx.beginPath();
+                    ctx.arc(px, py, size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                
+                // Brillos sutiles
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+                ctx.beginPath();
+                ctx.ellipse(-8, -5, 4, 2, -0.5, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.beginPath();
+                ctx.ellipse(8, -5, 4, 2, 0.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            ctx.restore();
+        }
+
+        function drawStars() {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            for (let i = 0; i < 50; i++) {
+                const x = (i * 137.5) % canvas.width;
+                const y = (i * 197.3 + Date.now() * 0.05) % canvas.height;
+                ctx.fillRect(x, y, 2, 2);
+            }
+        }
+
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        function updateGame() {
+            if (gameState !== 'playing') return;
+
+            // Mover nave
+            if (keys['ArrowLeft'] && ship.x > 0) {
+                ship.x -= ship.speed;
+            }
+            if (keys['ArrowRight'] && ship.x < canvas.width - ship.width) {
+                ship.x += ship.speed;
+            }
+
+            // Crear asteroides
+            if (Math.random() < 0.02) {
+                createAsteroid();
+            }
+
+            // Crear monedas
+            if (Math.random() < 0.015) {
+                createCoin();
+            }
+
+            // Actualizar asteroides
+            for (let i = asteroids.length - 1; i >= 0; i--) {
+                asteroids[i].y += asteroids[i].speed;
+                asteroids[i].rotation += asteroids[i].rotationSpeed;
+
+                // Verificar colisión
+                if (checkCollision(ship, asteroids[i])) {
+                    gameOver();
+                    return;
+                }
+
+                // Eliminar asteroides fuera de pantalla
+                if (asteroids[i].y > canvas.height) {
+                    asteroids.splice(i, 1);
+                    score += 10;
+                    document.getElementById('scoreValue').textContent = score;
+                    
+                    // Actualizar récord
+                    if (score > highScore) {
+                        highScore = score;
+                        document.getElementById('highScoreValue').textContent = highScore;
+                    }
+                    
+                    // Aumentar dificultad
+                    if (score % 100 === 0) {
+                        gameSpeed += 0.3;
+                    }
+                }
+            }
+
+            // Actualizar coleccionables
+            for (let i = collectibles.length - 1; i >= 0; i--) {
+                collectibles[i].y += collectibles[i].speed;
+
+                // Verificar colisión con monedas
+                if (checkCollision(ship, collectibles[i])) {
+                    coins++;
+                    document.getElementById('coinsValue').textContent = coins;
+                    collectibles.splice(i, 1);
+                    continue;
+                }
+
+                // Eliminar coleccionables fuera de pantalla
+                if (collectibles[i].y > canvas.height) {
+                    collectibles.splice(i, 1);
+                }
+            }
+        }
+
+        function drawGame() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            drawStars();
+            drawShip();
+            asteroids.forEach(drawAsteroid);
+            collectibles.forEach(drawCoin);
+        }
+
+        function gameLoop() {
+            updateGame();
+            drawGame();
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            gameState = 'playing';
+            score = 0;
+            gameSpeed = 2;
+            asteroids = [];
+            collectibles = [];
+            ship.x = canvas.width / 2 - 20;
+            
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('gameOverMenu').classList.add('hidden');
+            document.getElementById('reviveMenu').classList.add('hidden');
+            document.getElementById('shopMenu').classList.add('hidden');
+            document.getElementById('scoreDisplay').classList.remove('hidden');
+            document.getElementById('highScoreDisplay').classList.remove('hidden');
+            document.getElementById('coinsDisplay').classList.remove('hidden');
+            document.getElementById('yoguritosDisplay').classList.remove('hidden');
+            document.getElementById('scoreValue').textContent = score;
+            document.getElementById('highScoreValue').textContent = highScore;
+            document.getElementById('coinsValue').textContent = coins;
+            document.getElementById('yoguritosValue').textContent = yoguritos;
+            
+            gameLoop();
+        }
+
+        function gameOver() {
+            gameState = 'gameOver';
+            cancelAnimationFrame(animationId);
+            
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalHighScore').textContent = highScore;
+            document.getElementById('scoreDisplay').classList.add('hidden');
+            document.getElementById('highScoreDisplay').classList.add('hidden');
+            document.getElementById('coinsDisplay').classList.add('hidden');
+            document.getElementById('yoguritosDisplay').classList.add('hidden');
+            
+            // Verificar si tiene yoguritos
+            if (yoguritos > 0) {
+                document.getElementById('reviveYoguritos').textContent = yoguritos;
+                document.getElementById('reviveMenu').classList.remove('hidden');
+            } else {
+                document.getElementById('gameOverMenu').classList.remove('hidden');
+            }
+        }
+
+        function useYogurito() {
+            if (yoguritos > 0) {
+                yoguritos--;
+                document.getElementById('yoguritosValue').textContent = yoguritos;
+                document.getElementById('reviveMenu').classList.add('hidden');
+                
+                // Revivir
+                asteroids = [];
+                collectibles = [];
+                ship.x = canvas.width / 2 - 20;
+                gameState = 'playing';
+                
+                document.getElementById('scoreDisplay').classList.remove('hidden');
+                document.getElementById('highScoreDisplay').classList.remove('hidden');
+                document.getElementById('coinsDisplay').classList.remove('hidden');
+                document.getElementById('yoguritosDisplay').classList.remove('hidden');
+                
+                gameLoop();
+            }
+        }
+
+        function declineRevive() {
+            document.getElementById('reviveMenu').classList.add('hidden');
+            document.getElementById('gameOverMenu').classList.remove('hidden');
+        }
+
+        function openShop() {
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('shopMenu').classList.remove('hidden');
+            document.getElementById('shopCoins').textContent = coins;
+        }
+
+        function closeShop() {
+            document.getElementById('shopMenu').classList.add('hidden');
+            document.getElementById('mainMenu').classList.remove('hidden');
+            updateMenuStats();
+        }
+
+        function buyYogurito() {
+            if (coins >= 50) {
+                coins -= 50;
+                yoguritos++;
+                document.getElementById('shopCoins').textContent = coins;
+                alert('¡Yogurito comprado! 🥛');
+                updateMenuStats();
+            } else {
+                alert('¡No tienes suficientes monedas! Necesitas 50 🪙');
+            }
+        }
+
+        function updateMenuStats() {
+            document.getElementById('menuCoins').textContent = coins;
+            document.getElementById('menuYoguritos').textContent = yoguritos;
+            document.getElementById('menuHighScore').textContent = highScore;
+        }
+
+        function restartGame() {
+            startGame();
+        }
+
+        function backToMenu() {
+            gameState = 'menu';
+            document.getElementById('gameOverMenu').classList.add('hidden');
+            document.getElementById('mainMenu').classList.remove('hidden');
+            updateMenuStats();
+        }
+
+        function exitGame() {
+            alert('¡Gracias por jugar! 🥛');
+        }
+
+        // Dibujar pantalla inicial
+        drawStars();
+        drawShip();
+    </script>
+</body>
+</html>, 0, 0);
+            
+            ctx.restore();
+        }
+
+        function drawAsteroid(asteroid) {
+            ctx.save();
+            ctx.translate(asteroid.x + asteroid.width / 2, asteroid.y + asteroid.height / 2);
+            ctx.rotate(asteroid.rotation);
+            
+            if (asteroid.type === 'almond') {
+                // Almendra
+                ctx.fillStyle = '#c4956c';
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 15, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.strokeStyle = '#8b6f47';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 15, 8, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                // Textura
+                ctx.strokeStyle = '#8b6f47';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(-10, -3);
+                ctx.lineTo(10, -3);
+                ctx.moveTo(-10, 3);
+                ctx.lineTo(10, 3);
+                ctx.stroke();
+            } else {
+                // Nuez
+                ctx.fillStyle = '#a0826d';
+                ctx.beginPath();
+                ctx.arc(-5, 0, 12, 0, Math.PI * 2);
+                ctx.arc(5, 0, 12, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.strokeStyle = '#6b5545';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(-5, 0, 12, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(5, 0, 12, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                // Línea central
+                ctx.beginPath();
+                ctx.moveTo(0, -12);
+                ctx.lineTo(0, 12);
+                ctx.stroke();
+            }
+            
+            ctx.restore();
+        }
+
+        function drawStars() {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            for (let i = 0; i < 50; i++) {
+                const x = (i * 137.5) % canvas.width;
+                const y = (i * 197.3 + Date.now() * 0.05) % canvas.height;
+                ctx.fillRect(x, y, 2, 2);
+            }
+        }
+
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+
+        function updateGame() {
+            if (gameState !== 'playing') return;
+
+            // Mover nave
+            if (keys['ArrowLeft'] && ship.x > 0) {
+                ship.x -= ship.speed;
+            }
+            if (keys['ArrowRight'] && ship.x < canvas.width - ship.width) {
+                ship.x += ship.speed;
+            }
+
+            // Crear asteroides
+            if (Math.random() < 0.02) {
+                createAsteroid();
+            }
+
+            // Actualizar asteroides
+            for (let i = asteroids.length - 1; i >= 0; i--) {
+                asteroids[i].y += asteroids[i].speed;
+                asteroids[i].rotation += asteroids[i].rotationSpeed;
+
+                // Verificar colisión
+                if (checkCollision(ship, asteroids[i])) {
+                    gameOver();
+                    return;
+                }
+
+                // Eliminar asteroides fuera de pantalla
+                if (asteroids[i].y > canvas.height) {
+                    asteroids.splice(i, 1);
+                    score += 10;
+                    document.getElementById('scoreValue').textContent = score;
+                    
+                    // Aumentar dificultad
+                    if (score % 100 === 0) {
+                        gameSpeed += 0.3;
+                    }
+                }
+            }
+        }
+
+        function drawGame() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            drawStars();
+            drawShip();
+            asteroids.forEach(drawAsteroid);
+        }
+
+        function gameLoop() {
+            updateGame();
+            drawGame();
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            gameState = 'playing';
+            score = 0;
+            gameSpeed = 2;
+            asteroids = [];
+            ship.x = canvas.width / 2 - 20;
+            
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('gameOverMenu').classList.add('hidden');
+            document.getElementById('scoreDisplay').classList.remove('hidden');
+            document.getElementById('scoreValue').textContent = score;
+            
+            gameLoop();
+        }
+
+        function gameOver() {
+            gameState = 'gameOver';
+            cancelAnimationFrame(animationId);
+            
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('scoreDisplay').classList.add('hidden');
+            document.getElementById('gameOverMenu').classList.remove('hidden');
+        }
+
+        function restartGame() {
+            startGame();
+        }
+
+        function backToMenu() {
+            gameState = 'menu';
+            document.getElementById('gameOverMenu').classList.add('hidden');
+            document.getElementById('mainMenu').classList.remove('hidden');
+        }
+
+        function exitGame() {
+            alert('¡Gracias por jugar! 🥛');
+        }
+
+        // Dibujar pantalla inicial
+        drawStars();
+        drawShip();
+    </script>
+</body>
+</html>
